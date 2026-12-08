@@ -20,11 +20,12 @@ services:
       PGID: 100
       # Umask for files the app creates, e.g. converted .m4b output (default 022 = 644 files).
       # Must be quoted - YAML parses an unquoted leading-zero number as octal.
-      # UMASK: "000"
+      UMASK: "002"
     volumes:
       - /mnt/remotes/192.168.4.4_media/Audiobooks:/DSM_Audiobooks:slave
       - /mnt/cache/media/Audiobooks:/Test_Folder:slave
       - /mnt/cache/media/Chaptarr/Audiobooks:/Chaptarr:slave
+      - /mnt/user/media/Bindery/Audiobooks:/Bindery:slave
       - ./config:/config
 
 networks:

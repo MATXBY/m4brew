@@ -96,6 +96,7 @@ Current mounts in `docker-compose.yml`:
 - /mnt/remotes/<synology-ip>_media/Audiobooks:/DSM_Audiobooks:slave
 - /mnt/cache/media/Audiobooks:/Test_Folder:slave
 - /mnt/cache/media/Chaptarr/Audiobooks:/Chaptarr:slave
+- /mnt/user/media/Bindery/Audiobooks:/Bindery:slave
 - ./config:/config
 ```
 
