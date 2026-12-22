@@ -85,6 +85,19 @@ output_duration_ok() {
   return 1
 }
 
+# True if every file is AAC with the same profile, sample rate and channels,
+# i.e. the parts can be joined as they are, without re-encoding.
+same_audio_format() {
+  local f p first=""
+  for f in "$@"; do
+    p="$(timeout -k 10 "$PROBE_TIMEOUT_SECS" ffprobe -v error -select_streams a:0 \
+      -show_entries stream=codec_name,profile,sample_rate,channels -of csv=p=0 "$f" 2>/dev/null)" || return 1
+    [[ "$p" == aac,* ]] || return 1
+    [[ -z "$first" || "$p" == "$first" ]] || return 1
+    first="$p"
+  done
+}
+
 is_dry_run() {
   [[ "${DRY_RUN}" == "true" ]]
 }
@@ -1109,20 +1122,26 @@ while IFS= read -r -u 3 -d '' book_dir; do
 
     warn_gaps "$book_dir" "${m4bs[@]}"
     mapfile -d '' -t sorted_m4bs < <(sorted_files_for_book "$book_dir" "${m4bs[@]}")
-    log "MODE:   Multi-M4B merge (no re-encode)"
+    merge_args=()
+    if same_audio_format "${sorted_m4bs[@]}"; then
+      merge_args=(--no-conversion)
+      log "MODE:   Multi-M4B merge (no re-encode)"
+    else
+      log "MODE:   Multi-M4B merge (parts differ, re-encoding)"
+    fi
     log "OUTPUT: ${out_path}"
     log_planned_order "${sorted_m4bs[@]}"
 
     # For M4B inputs, do not pass bitrate/channels (avoid re-encode).
     if is_dry_run; then
-      log "[DRY-RUN] m4b-tool merge ${sorted_m4bs[*]@Q} --output-file \"${tmp_path}\""
+      log "[DRY-RUN] m4b-tool merge ${merge_args[*]} ${sorted_m4bs[*]@Q} --output-file \"${tmp_path}\""
       created_count=$((created_count + 1))
       created_files+=("${out_path} (DRY-RUN, from multi M4B)")
       continue
     fi
 
     log "__M4B_MERGE_TOTAL__:${#sorted_m4bs[@]}"
-    timeout -k 30 "$CONVERT_TIMEOUT_SECS" m4b-tool merge -v "${sorted_m4bs[@]}" --output-file "${tmp_path}"
+    timeout -k 30 "$CONVERT_TIMEOUT_SECS" m4b-tool merge -v "${merge_args[@]}" "${sorted_m4bs[@]}" --output-file "${tmp_path}"
     rc=$?
     if (( rc != 0 )); then
       if is_timeout_exit_code "$rc"; then
