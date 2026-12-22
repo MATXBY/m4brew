@@ -23,7 +23,7 @@ COPY app/ /app/
 COPY scripts/ /scripts/
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /scripts/m4brew.sh /entrypoint.sh
-RUN adduser -u 1000 -D m4brew && chown -R m4brew:m4brew /app /scripts
+RUN mkdir -p /config && adduser -u 1000 -D m4brew && chown -R m4brew:m4brew /app /scripts /config
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
     CMD curl -f http://localhost:8080/health || exit 1
