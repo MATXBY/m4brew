@@ -1,0 +1,17 @@
+# Copy this file to a new folder as docker-compose.yml, change the audiobooks
+# path, then run: docker compose up -d
+services:
+  m4brew:
+    image: matxby/m4brew:latest
+    container_name: m4brew
+    restart: unless-stopped
+    ports:
+      - "8586:8080"
+    environment:
+      PUID: "1000"      # user and group that should own the converted files
+      PGID: "1000"
+      UMASK: "022"      # keep the quotes, or YAML changes the number
+      # AUTH_PASSWORD: "choose-a-password"
+    volumes:
+      - /path/to/audiobooks:/audiobooks   # the folder that holds your author folders
+      - ./config:/config

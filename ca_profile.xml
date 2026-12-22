@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CommunityApplications>
+  <Profile>Home of M4Brew, a web app that turns folders of audiobook files into single M4B files with chapters. The template, the app and the Docker image are all maintained here. For help, open an issue on GitHub.</Profile>
+  <Icon>https://raw.githubusercontent.com/MATXBY/m4brew/main/app/static/icons/web-app-manifest-512x512.png</Icon>
+  <WebPage>https://github.com/MATXBY/m4brew</WebPage>
+  <DonateText>Buy me a coffee</DonateText>
+  <DonateLink>https://buymeacoffee.com/m4brew</DonateLink>
+</CommunityApplications>

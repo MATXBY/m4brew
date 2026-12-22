@@ -2,89 +2,26 @@
 
 **Brew better audiobooks.**
 
-M4Brew converts messy audiobook folders into clean, reliable, chapterised M4B (AAC) files — safely, predictably, and without manual FFmpeg work.
+M4Brew turns folders of audiobook files into single `.m4b` files with chapters. It runs in Docker and you use it from a web page, with no command line needed. The results suit Plex, Jellyfin, Audiobookshelf and other players that support M4B.
 
-Designed for users of:
-	•	Plex
-	•	Jellyfin
-	•	Audiobookshelf
-	•	Any M4B-friendly player
-
----
-
-## 📸 Screenshots
-
-| Espresso Theme | 12 Distictive Themes |
+| Espresso theme | 12 themes to choose from |
 |--------|--------|
-| ![](docs/screenshots/Home_1.png) | ![](docs/screenshots/Home_2.png) |
+| ![Tasks page in the Espresso theme](docs/screenshots/Home_1.png) | ![Tasks page in other themes](docs/screenshots/Home_2.png) |
 
-| Converting Status - Simple / Advanced  | History - Full Log Outputs |
+| While converting | History |
 |------------|----------|
-| ![](docs/screenshots/Task_Convert.png) | ![](docs/screenshots/Task_History.png)
+| ![Conversion in progress](docs/screenshots/Task_Convert.png) | ![Full log of a past job](docs/screenshots/Task_History.png) |
 
----
+## What it does
 
-### Who it's for
+- Joins MP3, FLAC, Opus, M4A or split M4B files into one M4B (AAC) per book, with chapters.
+- Works out the part order from file names, then from track tags. If the order still isn't clear, it skips the book and tells you.
+- Joins M4B parts without re-encoding when their audio formats match.
+- Keeps cover art that is stored inside the source files.
+- Checks that each new file is as long as its sources before moving them.
+- Shows live progress, and keeps the full log of the last 100 jobs.
 
-M4Brew is for anyone with audiobook folders full of:
-	•	MP3 parts
-	•	M4A files
-	•	Split M4B files
-
-…who wants clean, properly structured single-file .m4b outputs **without scripting or command line work.**
-
-⸻
-
-### What M4Brew Does
-
-M4Brew batch converts audiobooks into **single, chapterised .m4b files** using FFmpeg under the hood.
-Each source file becomes a chapter in the final book.
-Output files are:
-	•	Easier for media managers to recognise
-	•	Cleaner to tag and match with metadata
-	•	More reliable across players
-	•	Safer to back up
-
-⸻
-
-### Supported Input Formats
-	•	MP3 (single or multi-file)
-	•	M4A (single or multi-file)
-	•	M4B (multi-file merge)
-Output is always:
-A single chapterised .m4b file (AAC audio)
-
-⸻
-
-### Smart Merging
-
-M4Brew includes intelligent safety checks:
-	•	Multi-file books are merged in correct numeric order
-	•	If part order is unclear, the book is skipped safely
-	•	No partial or incorrectly ordered merges
-	•	Clear warnings are shown in the UI and history
-Safety is always prioritised over guessing.
-
-⸻
-
-### Test vs Run
-
-Every task supports two modes:
-**Test**
-	•	Simulates the operation
-	•	Shows exactly what would happen
-	•	Makes no changes
-**Run**
-	•	Performs the actual conversion / rename / cleanup
-	•	Safe cancel support
-	•	No half-written files
-***Nothing destructive happens unless you explicitly run it.***
-
-⸻
-
-### Folder Structure (Required)
-
-***M4Brew expects your audiobooks to be organised like this:***
+## How your folders must look
 
 ```text
 Audiobooks/
@@ -93,88 +30,70 @@ Audiobooks/
         └── audio files
 ```
 
-This structure ensures:
-	•	**Correct output naming**
-	•	**Reliable metadata matching**
-	•	**Consistent chapter generation**
+Point M4Brew at the top folder (`Audiobooks` here), not at an author or a single book.
 
-⸻
+## Install on Unraid
 
-## Deployment (Docker Compose)
+1. Add a container using [`templates/m4brew.xml`](templates/m4brew.xml).
+2. Set **Audiobooks** to the folder that holds your author folders.
+3. Apply, then open the web page on port `8586`.
+4. Under **Settings**, set **Mapped folder** to `/audiobooks`.
 
-A `docker-compose.yml` is included. Edit the audiobooks volume path to match your setup, then run:
+## Install with Docker Compose
+
+Copy [`docker-compose.example.yml`](docker-compose.example.yml) to a new folder as `docker-compose.yml`, change the audiobooks path, then run:
 
 ```bash
 docker compose up -d
 ```
 
-### Optional environment variables
+Open `http://<your-server>:8586` and set **Mapped folder** under **Settings**.
 
-| Variable | Description |
+The `docker-compose.yml` in this repository is the developer's own setup and won't work elsewhere without changes.
+
+## Tasks
+
+Each task has two buttons. **Test** shows what would happen and changes nothing. **Run** does it.
+
+| Task | What it does |
 |---|---|
-| `AUTH_PASSWORD` | Set to enable HTTP Basic Auth (password-protect the UI) |
-| `SECRET_KEY` | Fixed secret for CSRF tokens — recommended if you want sessions to survive container restarts |
-| `PUID` / `PGID` | User/group ID for file permissions |
+| **Convert to m4b** | Makes one M4B per book and moves the original files into a `_backup_files` folder inside the book |
+| **Rename books** | Renames M4B files to `Book - Author.m4b` |
+| **Remove backups** | **Permanently deletes** the `_backup_files` folders, so check your new files first |
 
-⸻
+## Settings on the web page
 
-## Unraid Setup
+| Setting | What it does |
+|---|---|
+| Mapped folder | The audiobook folder to work on |
+| Audio tracks | Match the source, mono or stereo |
+| Bitrate | Match the source, or 32 to 320 kbps |
+| Files at once | How many files of a book to convert together (default 4) |
+| Theme and effect | How the page looks |
 
-Edit `docker-compose.yml` and set your audiobook paths, `PUID`, `PGID`, and optionally `AUTH_PASSWORD`. The included compose file uses a Docker socket proxy for improved security — M4Brew only gets the Docker permissions it actually needs.
+## Environment variables
 
-Config is stored in `./config` next to the compose file.
+| Variable | Default | What it does |
+|---|---|---|
+| `PUID` / `PGID` | `1000` / `1000` | User and group that own the files M4Brew creates (the Unraid template uses `99` / `100`) |
+| `UMASK` | `022` | Permissions for new files (the Unraid template uses `000`) |
+| `AUTH_PASSWORD` | none | Asks for this password before showing the page; any username works |
+| `CONVERT_TIMEOUT_SECS` | `1800` | Seconds a book may take before it is stopped and marked failed |
 
-⸻
+## Safety
 
-## Audio Settings
+- There is no login unless you set `AUTH_PASSWORD`. Don't expose M4Brew to the internet.
+- The web app runs as the user you choose, not as root, and doesn't need access to the Docker socket.
+- To back up M4Brew itself, copy the `/config` folder. It holds the settings and job history.
 
-You can choose:
-	•	Custom output
-	•	Custom bitrate
-	•	Or **Match both**
+## Help
 
-⸻
+[Open an issue](https://github.com/MATXBY/m4brew/issues) and include the job's log from the History page.
 
-## Safety Design
+## Credits
 
-M4Brew is intentionally cautious:
-	•	***Originals are never automatically deleted***
-	•	Converted files are created alongside your structure
-	•	Cleanup is a separate, explicit step
-	•	Order issues do not stop the whole batch
-	•	Warnings are logged clearly in History
+M4Brew relies on [m4b-tool](https://github.com/sandreas/m4b-tool) and [tone](https://github.com/sandreas/tone) by sandreas, and on [FFmpeg](https://ffmpeg.org). Each has its own licence.
 
-***No surprises.***
+## Licence
 
-⸻
-
-## Under the Hood
-
-M4Brew uses:
-	•	**FFmpeg** for audio processing
-	•	**Flask** + **Gunicorn** web server
-	•	**Docker socket proxy** to limit container permissions
-	•	Docker container deployment
-
-It wraps professional media tooling in a focused interface built specifically for audiobook workflows.
-
-⸻
-
-## Themes
-
-M4Brew includes **12 visual themes.**
-Because if you're going to brew audiobooks…
-it might as well look good while doing it.
-
-⸻
-
-Project Status - v2.0.0 — Stable
-	•	Core conversion workflow complete
-	•	Security hardened (auth, CSRF protection, input whitelisting, non-root container)
-	•	Safety logic hardened
-	•	Batch behaviour reliable
-	•	History logging polished
-
-Enjoy.
-
-☕
+[MIT](LICENSE)

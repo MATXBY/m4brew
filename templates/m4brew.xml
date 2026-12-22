@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>m4brew</Name>
+  <Repository>matxby/m4brew:latest</Repository>
+  <Registry>https://hub.docker.com/r/matxby/m4brew</Registry>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>bash</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/MATXBY/m4brew/issues</Support>
+  <Project>https://github.com/MATXBY/m4brew</Project>
+  <Overview>M4Brew turns folders of audiobook files (MP3, FLAC, Opus, M4A or split M4B) into single M4B files with chapters, ready for Plex, Jellyfin or Audiobookshelf. The Test button shows what it would do before anything changes, and books whose part order isn't clear are skipped with a warning.&#xD;
+&#xD;
+Your books must be laid out as Author/Book/audio files. Point the Audiobooks path at the folder that holds the authors, then open the web page and pick /audiobooks under Settings, Mapped folder.&#xD;
+&#xD;
+After a conversion, the original files are moved to a _backup_files folder inside the book. They stay there until you run Remove backups, which deletes them permanently.&#xD;
+&#xD;
+There is no login unless you set a password in this template. Don't expose it to the internet.</Overview>
+  <Category>MediaApp:Books Tools:Utilities</Category>
+  <WebUI>http://[IP]:[PORT:8080]/</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/MATXBY/m4brew/main/templates/m4brew.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/MATXBY/m4brew/main/app/static/icons/web-app-manifest-512x512.png</Icon>
+  <ExtraParams/>
+  <PostArgs/>
+  <CPUset/>
+  <DateInstalled/>
+  <DonateText>Buy me a coffee</DonateText>
+  <DonateLink>https://buymeacoffee.com/m4brew</DonateLink>
+  <Requires/>
+  <Config Name="Web page port" Target="8080" Default="8586" Mode="tcp" Description="Port for the M4Brew web page." Type="Port" Display="always" Required="true" Mask="false">8586</Config>
+  <Config Name="Audiobooks" Target="/audiobooks" Default="" Mode="rw,slave" Description="The folder that holds your author folders, laid out as Author/Book/audio files. M4Brew needs to write here." Type="Path" Display="always" Required="true" Mask="false"></Config>
+  <Config Name="Config" Target="/config" Default="/mnt/user/appdata/m4brew" Mode="rw" Description="Settings and job history." Type="Path" Display="advanced" Required="true" Mask="false">/mnt/user/appdata/m4brew</Config>
+  <Config Name="Password" Target="AUTH_PASSWORD" Default="" Mode="" Description="Optional. Asks for this password before showing the web page (any username works). Leave empty for no login." Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="PUID" Target="PUID" Default="99" Mode="" Description="User ID that M4Brew writes files as. 99 is Unraid's nobody user." Type="Variable" Display="advanced" Required="true" Mask="false">99</Config>
+  <Config Name="PGID" Target="PGID" Default="100" Mode="" Description="Group ID that M4Brew writes files as. 100 is Unraid's users group." Type="Variable" Display="advanced" Required="true" Mask="false">100</Config>
+  <Config Name="UMASK" Target="UMASK" Default="000" Mode="" Description="Permissions for new files. 000 is Unraid's usual setting (anyone can write), 002 limits writing to the owner and group, 022 to the owner only." Type="Variable" Display="advanced" Required="false" Mask="false">000</Config>
+  <Config Name="Time limit per book" Target="CONVERT_TIMEOUT_SECS" Default="1800" Mode="" Description="Seconds a single book may take before it is stopped and marked failed. Raise it if very long books time out on a slow server." Type="Variable" Display="advanced" Required="false" Mask="false">1800</Config>
+</Container>
