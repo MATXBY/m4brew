@@ -8,7 +8,7 @@ M4Brew is a self-hosted, containerised web app for batch-converting audiobook fo
 
 **Stack:** Flask (Python) web UI + Bash processing engine, deployed as a Docker container via `docker-compose.yml`.
 
-**Status:** v1.9.1 — actively maintained. Changes should be focused and conservative.
+**Status:** v1.10.0 — actively maintained. Changes should be focused and conservative.
 
 ---
 
@@ -72,9 +72,9 @@ docker compose up -d --build
 
 | Service | Image | Purpose |
 |---------|-------|---------|
-| `m4brew` | Built from `./Dockerfile` (`FROM sandreas/m4b-tool:latest`) | Flask web UI + processing engine, port 8586→8080 |
+| `m4brew` | Built from `./Dockerfile` (`FROM alpine:3.25`) | Flask web UI + processing engine, port 8586→8080 |
 
-`m4b-tool` and `ffmpeg` are baked into the image via the `sandreas/m4b-tool` base — the bash script calls them directly, in-process. There's no Docker socket, no socket-proxy, and no helper containers.
+`m4b-tool` and `ffmpeg` are installed by our own Dockerfile (pinned `m4b-tool` and `tone` releases, Alpine ffmpeg and PHP 8.3) — the bash script calls them directly, in-process. There's no Docker socket, no socket-proxy, and no helper containers.
 
 `entrypoint.sh` runs as root before dropping privileges: it adjusts the baked-in `m4brew` user/group to match `PUID`/`PGID` (default `1000`/`1000`), sets the process umask from `UMASK` (default `022`, i.e. `644` files — set `UMASK=000` for `666`), chowns `/app`, `/scripts` and `/config`, then `exec`s into the app via `su-exec`.
 
@@ -121,7 +121,7 @@ The Docker Folders plugin manages folder icons separately — update those direc
 
 ## No Build Step
 
-There is no npm, no asset compilation, and no test suite. The frontend is vanilla HTML/CSS/JS with Jinja2 templating. Linting is manual.
+There is no npm and no asset compilation. `tests/smoke.sh` converts five fake books inside the image; the publish workflow runs it and only pushes if it passes, and also rebuilds monthly. The frontend is vanilla HTML/CSS/JS with Jinja2 templating. Linting is manual.
 
 ---
 

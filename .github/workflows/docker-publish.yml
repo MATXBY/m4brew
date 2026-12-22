@@ -1,11 +1,15 @@
 name: Publish to Docker Hub
 
 on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 4 1 * *'   # monthly, to pick up Alpine security fixes
   push:
     branches: [main]
     paths:
       - 'app/**'
       - 'scripts/**'
+      - 'tests/**'
       - 'entrypoint.sh'
       - 'Dockerfile'
       - 'requirements.txt'
@@ -25,17 +29,25 @@ jobs:
           echo "Detected version: $VERSION"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
+      - name: Build
+        run: docker build --pull -t matxby/m4brew:latest -t "matxby/m4brew:${{ steps.version.outputs.version }}" .
+
+      - name: Test conversions
+        run: docker run --rm --entrypoint bash -v "$PWD/tests/smoke.sh:/smoke.sh:ro" matxby/m4brew:latest /smoke.sh
+
+      - name: Test the web page starts
+        run: |
+          docker run -d --name ci -p 8080:8080 matxby/m4brew:latest
+          sleep 10
+          curl -f http://localhost:8080/health || { docker logs ci; exit 1; }
+
       - name: Log in to Docker Hub
         env:
           DH_USER: ${{ secrets.DOCKERHUB_USERNAME }}
           DH_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: printf '%s' "$DH_TOKEN" | tr -d '[:space:]' | docker login -u "$(printf '%s' "$DH_USER" | tr -d '[:space:]')" --password-stdin
 
-      - name: Build and push
-        uses: docker/build-push-action@v5
-        with:
-          context: .
-          push: true
-          tags: |
-            matxby/m4brew:${{ steps.version.outputs.version }}
-            matxby/m4brew:latest
+      - name: Push
+        run: |
+          docker push "matxby/m4brew:${{ steps.version.outputs.version }}"
+          docker push matxby/m4brew:latest
