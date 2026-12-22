@@ -51,6 +51,40 @@ PROBE_TIMEOUT_SECS="${PROBE_TIMEOUT_SECS:-60}"
 ts() { date +"%Y-%m-%d %H:%M:%S"; }
 log() { echo "[$(ts)] $*"; }
 
+# embed_cover OUTPUT SOURCE... - copy the first readable picture inside the
+# SOURCEs into OUTPUT. m4b-tool drops it when given files instead of a folder.
+# A book with no picture is fine; only a failed write to OUTPUT returns 1.
+embed_cover() {
+  local out="$1" src idx codec ext pic work rc
+  shift
+  work="$(mktemp -d)" || return 0
+  for src in "$@"; do
+    # A file can hold several pictures, some of them broken: try each in turn.
+    while IFS=, read -r idx codec _; do
+      case "$codec" in
+        mjpeg) ext="jpg" ;;
+        png)   ext="png" ;;
+        *)     continue ;;
+      esac
+      pic="${work}/cover.${ext}"
+      rm -f "$pic"
+      timeout -k 10 "$PROBE_TIMEOUT_SECS" ffmpeg -nostdin -v quiet -y -i "$src" \
+        -map "0:${idx}" -c copy -frames:v 1 -f image2 -update 1 "$pic" || true
+      [[ -s "$pic" ]] || continue
+      rc=0
+      timeout -k 30 "$CONVERT_TIMEOUT_SECS" tone tag --meta-cover-file="$pic" "$out" </dev/null >/dev/null 2>&1 || rc=$?
+      rm -rf "$work"
+      (( rc == 0 )) || return 1
+      log "COVER:  added from $(basename "$src")"
+      return 0
+    done < <(timeout -k 10 "$PROBE_TIMEOUT_SECS" ffprobe -v error -select_streams v \
+      -show_entries stream=index,codec_name -of csv=p=0 "$src" </dev/null)
+  done
+  rm -rf "$work"
+  log "COVER:  no usable picture in the source files"
+  return 0
+}
+
 # Length of an audio file in seconds, from its header; fails if unreadable.
 probe_duration() {
   local d
@@ -977,6 +1011,12 @@ while IFS= read -r -u 3 -d '' book_dir; do
       continue
     fi
 
+    if ! embed_cover "${tmp_path}" "${sorted_sources[@]}"; then
+      log "ERROR: adding the cover failed. Keeping source files. Temp stays: ${tmp_path}"
+      failed_count=$((failed_count + 1))
+      failed_books+=("${book_dir}")
+      continue
+    fi
     if ! output_duration_ok "${tmp_path}" "${sorted_sources[@]}"; then
       log "ERROR: output length check failed (${DURATION_DETAIL}, ${fmt_label}). Keeping source files. Temp stays: ${tmp_path}"
       failed_count=$((failed_count + 1))
@@ -1091,6 +1131,12 @@ while IFS= read -r -u 3 -d '' book_dir; do
       continue
     fi
 
+    if ! embed_cover "${tmp_path}" "${m4as[@]}"; then
+      log "ERROR: adding the cover failed. Keeping source files. Temp stays: ${tmp_path}"
+      failed_count=$((failed_count + 1))
+      failed_books+=("${book_dir}")
+      continue
+    fi
     if ! output_duration_ok "${tmp_path}" "${m4as[@]}"; then
       log "ERROR: output length check failed (${DURATION_DETAIL}, M4A). Keeping M4As. Temp stays: ${tmp_path}"
       failed_count=$((failed_count + 1))
@@ -1171,6 +1217,12 @@ while IFS= read -r -u 3 -d '' book_dir; do
       continue
     fi
 
+    if ! embed_cover "${tmp_path}" "${m4bs[@]}"; then
+      log "ERROR: adding the cover failed. Keeping source files. Temp stays: ${tmp_path}"
+      failed_count=$((failed_count + 1))
+      failed_books+=("${book_dir}")
+      continue
+    fi
     if ! output_duration_ok "${tmp_path}" "${m4bs[@]}"; then
       log "ERROR: output length check failed (${DURATION_DETAIL}, M4B). Keeping source M4Bs. Temp stays: ${tmp_path}"
       failed_count=$((failed_count + 1))
