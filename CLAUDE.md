@@ -8,7 +8,7 @@ M4Brew is a self-hosted, containerised web app for batch-converting audiobook fo
 
 **Stack:** Flask (Python) web UI + Bash processing engine, deployed as a Docker container via `docker-compose.yml`.
 
-**Status:** v1.10.1 — actively maintained. Changes should be focused and conservative.
+**Status:** v1.11.0 — actively maintained. Changes should be focused and conservative.
 
 ---
 
@@ -145,7 +145,7 @@ There is no npm and no asset compilation. `tests/smoke.sh` converts six fake boo
 
 | File | Contents |
 |------|----------|
-| `settings.json` | User config: root folder, audio mode, bitrate, theme |
+| `settings.json` | User config: root folder, audio mode, bitrate, files at once, theme |
 | `job.json` | Current/last job state (atomic writes) |
 | `job_output.log` | Full script stdout for the active job |
 | `history.jsonl` | JSONL of past jobs, max 100 records |

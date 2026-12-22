@@ -70,6 +70,16 @@
         </select>
       </div>
 
+      <div class="setting-row">
+        <span class="label-pill step-label"><span class="info-icon" data-help="select-jobs" role="button" tabindex="0" aria-label="More info: Files at once">ⓘ</span>SELECT:&nbsp;Files at once</span>
+        {% set cj = (settings.get("convert_jobs", 4) if settings else 4)|string %}
+        <select class="field" id="convert_jobs" name="convert_jobs">
+          {% for v in [1,2,3,4,6,8,12,16] %}
+            <option value="{{ v }}" {% if cj == v|string %}selected{% endif %}>{{ v }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
     </div>
   </form>
 </div>
@@ -217,6 +227,13 @@
       body: ["Choose audio channel behaviour:"],
       boxes: [
         { title: "", lines: ["MATCH \u2014 keep what the source uses", "MONO \u2014 force mono", "STEREO \u2014 force stereo"] }
+      ]
+    },
+    "select-jobs": {
+      title: "FILES AT ONCE",
+      body: ["How many files of one book to convert at the same time."],
+      boxes: [
+        { title: "", lines: ["HIGHER: faster, but uses more CPU", "LOWER: slower, but leaves more CPU for other apps", "Never uses more than your CPU has threads. No effect on single-file books."] }
       ]
     },
     "select-bitrate": {

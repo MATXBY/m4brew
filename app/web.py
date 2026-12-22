@@ -39,6 +39,14 @@ VALID_AUDIO_MODES = {"match", "mono", "stereo"}
 VALID_THEMES = {"dark", "light", "espresso", "latte", "horror", "comedy", "scifi", "fantasy", "romance", "ocean", "holiday", "war"}
 VALID_BITRATES = {"match", "32", "48", "64", "80", "96", "112", "128", "160", "192", "224", "256", "320"}
 VALID_EFFECTS = {"none", "aurora", "stars", "underwater"}
+VALID_JOBS = {"1", "2", "3", "4", "6", "8", "12", "16"}
+
+
+def _validated_jobs(raw, fallback=4) -> int:
+    for val in (raw, fallback):
+        if str(val or "").strip() in VALID_JOBS:
+            return int(val)
+    return 4
 
 
 def _get_secret_key() -> str:
@@ -53,7 +61,7 @@ def _get_secret_key() -> str:
     return key
 
 
-APP_VERSION = "1.10.1"
+APP_VERSION = "1.11.0"
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = _get_secret_key()
@@ -198,7 +206,7 @@ def _scan_total(mode: str, root_folder: str) -> int:
     return n
 
 
-def start_job(mode: str, dry_run: bool, root_folder: str, audio_mode: str, bitrate) -> Dict[str, Any]:
+def start_job(mode: str, dry_run: bool, root_folder: str, audio_mode: str, bitrate, convert_jobs: int = 4) -> Dict[str, Any]:
     root_folder = (root_folder or "").strip()
     if not root_folder:
         return {"status": "error", "error": "root_folder_not_set"}
@@ -217,7 +225,7 @@ def start_job(mode: str, dry_run: bool, root_folder: str, audio_mode: str, bitra
         "updated": now_utc_iso(),
         "mode": mode,
         "dry_run": dry_run,
-        "settings": {"root_folder": root_folder, "audio_mode": audio_mode, "bitrate": bitrate},
+        "settings": {"root_folder": root_folder, "audio_mode": audio_mode, "bitrate": bitrate, "convert_jobs": convert_jobs},
         "current": 0,
         "total": total,
         "current_book": "",
@@ -239,6 +247,7 @@ def start_job(mode: str, dry_run: bool, root_folder: str, audio_mode: str, bitra
             "ROOT_FOLDER": root_folder,
             "AUDIO_MODE": audio_mode,
             "BITRATE": str(bitrate),
+            "CONVERT_JOBS": str(convert_jobs),
             "JOB_ID": job_id,  # <-- used by scripts/m4brew.sh to label spawned containers
         }
     )
@@ -329,7 +338,7 @@ def index_post():
         return redirect(url_for("index_get"))
 
     root_for_job = pf.get("mapped_path") or root_folder
-    start_job(mode, dry_run, root_for_job, audio_mode, bitrate)
+    start_job(mode, dry_run, root_for_job, audio_mode, bitrate, _validated_jobs(settings.get("convert_jobs")))
     return redirect(url_for("index_get"))
 
 
@@ -502,6 +511,7 @@ def settings_post():
         "root_folder": root_folder,
         "audio_mode": audio_mode,
         "bitrate": _validated_bitrate(request.form.get("bitrate"), existing.get("bitrate", 96)),
+        "convert_jobs": _validated_jobs(request.form.get("convert_jobs"), existing.get("convert_jobs", 4)),
         "theme": _validated_theme(request.form.get("theme"), existing.get("theme", "dark")),
         "effect": _validated_effect(request.form.get("effect"), existing.get("effect", "none")),
         "mode": existing.get("mode", "convert"),

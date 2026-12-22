@@ -34,6 +34,13 @@ fi
 # a single legitimately huge book takes.
 CONVERT_TIMEOUT_SECS="${CONVERT_TIMEOUT_SECS:-1800}"
 
+# How many files of one book m4b-tool converts at once. Capped at the number
+# of CPU threads; anything that isn't a whole number from 1 to 99 means 4.
+CONVERT_JOBS="${CONVERT_JOBS:-4}"
+[[ "$CONVERT_JOBS" =~ ^[1-9][0-9]?$ ]] || CONVERT_JOBS=4
+cpu_threads="$(nproc 2>/dev/null || echo 1)"
+if (( CONVERT_JOBS > cpu_threads )); then CONVERT_JOBS="$cpu_threads"; fi
+
 # Max seconds for the quick ffmpeg probes (channel/bitrate detection) - these
 # only read a file's metadata and should finish in well under a minute.
 PROBE_TIMEOUT_SECS="${PROBE_TIMEOUT_SECS:-60}"
@@ -562,6 +569,7 @@ log "MODE=${MODE}"
 log "ROOT=${ROOT}"
 log "DRY_RUN=${DRY_RUN}"
 log "BITRATE=${BITRATE}"
+log "CONVERT_JOBS=${CONVERT_JOBS}"
 log "AUDIO_MODE=${AUDIO_MODE}"
 
 # Ensure root exists
@@ -938,7 +946,7 @@ while IFS= read -r -u 3 -d '' book_dir; do
     (( reencode_count > 1 )) && log_planned_order "${sorted_sources[@]}"
 
     effective_bitrate=$(resolve_bitrate "${BITRATE}" "${reencode_sources[@]}")
-    audio_args=(--audio-bitrate="${effective_bitrate}" --audio-channels="${channels}")
+    audio_args=(--jobs="${CONVERT_JOBS}" --audio-bitrate="${effective_bitrate}" --audio-channels="${channels}")
 
     if is_dry_run; then
       log "[DRY-RUN] m4b-tool merge ${sorted_sources[*]@Q} --output-file \"${tmp_path}\" ${audio_args[*]}"
@@ -1051,7 +1059,7 @@ while IFS= read -r -u 3 -d '' book_dir; do
       log_planned_order "${sorted_m4as[@]}"
 
       effective_bitrate=$(resolve_bitrate "${BITRATE}" "${m4as[@]}")
-      audio_args=(--audio-bitrate="${effective_bitrate}" --audio-channels="${channels}")
+      audio_args=(--jobs="${CONVERT_JOBS}" --audio-bitrate="${effective_bitrate}" --audio-channels="${channels}")
 
       if is_dry_run; then
         log "[DRY-RUN] m4b-tool merge ${sorted_m4as[*]@Q} --output-file \"${tmp_path}\" ${audio_args[*]}"
@@ -1127,6 +1135,7 @@ while IFS= read -r -u 3 -d '' book_dir; do
       merge_args=(--no-conversion)
       log "MODE:   Multi-M4B merge (no re-encode)"
     else
+      merge_args=(--jobs="${CONVERT_JOBS}")
       log "MODE:   Multi-M4B merge (parts differ, re-encoding)"
     fi
     log "OUTPUT: ${out_path}"
