@@ -9,13 +9,16 @@
   <Privileged>false</Privileged>
   <Support>https://github.com/MATXBY/m4brew/issues</Support>
   <Project>https://github.com/MATXBY/m4brew</Project>
-  <Overview>M4Brew turns folders of audiobook files (MP3, FLAC, Opus, M4A or split M4B) into single M4B files with chapters, ready for Plex, Jellyfin or Audiobookshelf. The Test button shows what it would do before anything changes, and books whose part order isn't clear are skipped with a warning.&#xD;
+  <Overview>Turn multipart audiobook files into a single M4B, with chapters and cover art. Works with MP3, FLAC, Opus, M4A and split M4Bs.&#xD;
+Plays nicely with Plex, Jellyfin and Audiobookshelf.&#xD;
 &#xD;
-Your books must be laid out as Author/Book/audio files. Point the Audiobooks path at the folder that holds the authors, then open the web page and pick /audiobooks under Settings, Mapped folder.&#xD;
+Hit Test first to see the changes before you commit.&#xD;
+Problem parts? It skips the book and tells you.&#xD;
+Originals go in a backup folder inside each book, and stay there until you run Remove backups, which deletes them for good.&#xD;
 &#xD;
-After a conversion, the original files are moved to a _backup_files folder inside the book. They stay there until you run Remove backups, which deletes them permanently.&#xD;
+Setup: folder structure needs to be Author/Book/audio files. Point the Audiobooks path at the root folder with the authors in, pick /audiobooks under Settings, Mapped folder, and leave it to run.&#xD;
 &#xD;
-There is no login unless you set a password in this template. Don't expose it to the internet.</Overview>
+Optional password, set in the template. Built for home networks, so don't expose it to the internet.</Overview>
   <Category>MediaApp:Books Tools:Utilities</Category>
   <WebUI>http://[IP]:[PORT:8080]/</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/MATXBY/m4brew/main/templates/m4brew.xml</TemplateURL>
