@@ -27,7 +27,6 @@ if [[ "$BITRATE" != "match" ]]; then
 fi
 
 # Minimum acceptable output size (5 MB) to consider conversion valid
-MIN_BYTES=$((5 * 1024 * 1024))
 
 # Max seconds for a single ffmpeg/m4b-tool conversion step (remux or merge)
 # before it's killed. A hung or corrupt input file would otherwise block the
@@ -44,6 +43,47 @@ PROBE_TIMEOUT_SECS="${PROBE_TIMEOUT_SECS:-60}"
 ############################################
 ts() { date +"%Y-%m-%d %H:%M:%S"; }
 log() { echo "[$(ts)] $*"; }
+
+# Length of an audio file in seconds, from its header; fails if unreadable.
+probe_duration() {
+  local d
+  d="$(timeout -k 10 "$PROBE_TIMEOUT_SECS" ffprobe -v error -show_entries format=duration \
+    -of default=nw=1:nk=1 "$1" </dev/null 2>/dev/null)"
+  [[ "$d" =~ ^[0-9]+(\.[0-9]+)?$ ]] && echo "$d"
+}
+
+# Same, but reads every packet. Slower, for files whose header length is a guess
+# (e.g. VBR MP3s with no Xing header).
+scan_duration() {
+  timeout -k 10 "$CONVERT_TIMEOUT_SECS" ffprobe -v error -select_streams a:0 \
+    -show_entries packet=duration_time -of default=nw=1:nk=1 "$1" </dev/null 2>/dev/null \
+    | awk '/^[0-9.]+$/ { s += $1 } END { if (s > 0) printf "%.3f\n", s; else exit 1 }'
+}
+
+# output_duration_ok OUTPUT SOURCE... - true if OUTPUT is as long as all SOURCEs
+# together, within 5s + 0.1s per file. Sets DURATION_DETAIL for the log.
+output_duration_ok() {
+  local out="$1" out_len src_len method f d
+  shift
+  if ! out_len="$(probe_duration "$out")"; then
+    DURATION_DETAIL="could not read output length"
+    return 1
+  fi
+  for method in probe_duration scan_duration; do
+    src_len=0
+    for f in "$@"; do
+      if ! d="$("$method" "$f")"; then
+        DURATION_DETAIL="could not read length of ${f##*/}"
+        continue 2
+      fi
+      src_len="$(awk -v a="$src_len" -v b="$d" 'BEGIN { printf "%.3f", a + b }')"
+    done
+    DURATION_DETAIL="output ${out_len}s, source ${src_len}s"
+    awk -v o="$out_len" -v s="$src_len" -v n="$#" \
+      'BEGIN { d = o - s; if (d < 0) d = -d; exit !(o > 0 && d <= 5 + 0.1 * n) }' && return 0
+  done
+  return 1
+}
 
 is_dry_run() {
   [[ "${DRY_RUN}" == "true" ]]
@@ -916,9 +956,8 @@ while IFS= read -r -u 3 -d '' book_dir; do
       continue
     fi
 
-    size_bytes=$(stat -c%s "${tmp_path}" 2>/dev/null || echo 0)
-    if [[ "${size_bytes}" -lt "${MIN_BYTES}" ]]; then
-      log "ERROR: temp m4b too small (${size_bytes} bytes, ${fmt_label}). Keeping source files. Temp stays: ${tmp_path}"
+    if ! output_duration_ok "${tmp_path}" "${sorted_sources[@]}"; then
+      log "ERROR: output length check failed (${DURATION_DETAIL}, ${fmt_label}). Keeping source files. Temp stays: ${tmp_path}"
       failed_count=$((failed_count + 1))
       failed_books+=("${book_dir}")
       continue
@@ -1031,9 +1070,8 @@ while IFS= read -r -u 3 -d '' book_dir; do
       continue
     fi
 
-    size_bytes=$(stat -c%s "${tmp_path}" 2>/dev/null || echo 0)
-    if [[ "${size_bytes}" -lt "${MIN_BYTES}" ]]; then
-      log "ERROR: temp m4b too small (${size_bytes} bytes, M4A). Keeping M4As. Temp stays: ${tmp_path}"
+    if ! output_duration_ok "${tmp_path}" "${m4as[@]}"; then
+      log "ERROR: output length check failed (${DURATION_DETAIL}, M4A). Keeping M4As. Temp stays: ${tmp_path}"
       failed_count=$((failed_count + 1))
       failed_books+=("${book_dir}")
       continue
@@ -1105,9 +1143,8 @@ while IFS= read -r -u 3 -d '' book_dir; do
       continue
     fi
 
-    size_bytes=$(stat -c%s "${tmp_path}" 2>/dev/null || echo 0)
-    if [[ "${size_bytes}" -lt "${MIN_BYTES}" ]]; then
-      log "ERROR: temp m4b too small (${size_bytes} bytes, M4B). Keeping source M4Bs. Temp stays: ${tmp_path}"
+    if ! output_duration_ok "${tmp_path}" "${m4bs[@]}"; then
+      log "ERROR: output length check failed (${DURATION_DETAIL}, M4B). Keeping source M4Bs. Temp stays: ${tmp_path}"
       failed_count=$((failed_count + 1))
       failed_books+=("${book_dir}")
       continue

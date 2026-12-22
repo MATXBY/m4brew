@@ -53,7 +53,7 @@ def _get_secret_key() -> str:
     return key
 
 
-APP_VERSION = "1.9.1"
+APP_VERSION = "1.9.2"
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = _get_secret_key()
