@@ -196,4 +196,4 @@ Version is set in one place: `app/web.py` → `APP_VERSION` constant. It is pass
 - Volume mounts that go through Unassigned Devices need `:slave` — forgetting this means the container sees an empty directory.
 - The SMB share at `/Volumes/m4brew` (Mac) maps directly to `/mnt/user/appdata/m4brew` (Unraid). Edits on either side are the same files.
 - There is no staging environment. Changes go straight to production on Unraid.
-- The GitHub repo also has a `legacy-toolbox` branch — the project's original pre-rewrite codebase (`m4b-toolbox`/`mp4-toolbox`, v0.1.0–v1.7.5), with no shared history with `main`. Kept for reference only; ignore it for anything active. `main` is and always has been the repo's default branch.
+- `templates/m4brew.xml` is the live Community Apps template. New installs use it, so any new setting or path in the app needs adding there too.
