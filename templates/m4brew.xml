@@ -18,11 +18,15 @@ Originals go in a backup folder inside each book, and stay there until you run R
 &#xD;
 Setup: folder structure needs to be Author/Book/audio files. Point the Audiobooks path at the root folder with the authors in, pick /audiobooks under Settings, Mapped folder, and leave it to run.&#xD;
 &#xD;
-Optional password, set in the template. Built for home networks, so don't expose it to the internet.</Overview>
+Made for your home network, not the open internet.</Overview>
   <Category>MediaApp:Books Tools:Utilities</Category>
   <WebUI>http://[IP]:[PORT:8080]/</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/MATXBY/m4brew/main/templates/m4brew.xml</TemplateURL>
   <Icon>https://raw.githubusercontent.com/MATXBY/m4brew/main/app/static/icons/web-app-manifest-512x512.png</Icon>
+  <Screenshot>https://raw.githubusercontent.com/MATXBY/m4brew/main/docs/screenshots/Home_1.png</Screenshot>
+  <Screenshot>https://raw.githubusercontent.com/MATXBY/m4brew/main/docs/screenshots/Task_Convert.png</Screenshot>
+  <Screenshot>https://raw.githubusercontent.com/MATXBY/m4brew/main/docs/screenshots/Task_History.png</Screenshot>
+  <Screenshot>https://raw.githubusercontent.com/MATXBY/m4brew/main/docs/screenshots/Home_2.png</Screenshot>
   <ExtraParams/>
   <PostArgs/>
   <CPUset/>
